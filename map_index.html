@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini 3D Map Search Assistant</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- CesiumJS CSS -->
+    <link href="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: rgba(17, 24, 39, 0.7);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+            --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            --glass-bg: rgba(31, 41, 55, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            background-color: rgba(11, 15, 25, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 28px;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        /* Left Sidebar: Controls & Recommendation List */
+        .sidebar {
+            width: 450px;
+            background-color: var(--bg-secondary);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+            z-index: 5;
+            box-shadow: 10px 0 30px -15px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .search-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            background-color: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        button {
+            padding: 14px 24px;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 12px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        .loading {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 40px 0;
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid rgba(99, 102, 241, 0.1);
+            border-top: 3px solid var(--accent-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results-section {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .assistant-message {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .recommendation-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            padding: 18px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-premium);
+        }
+
+        .recommendation-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(99, 102, 241, 0.3);
+            background: rgba(31, 41, 55, 0.5);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+
+        .card-index {
+            background: var(--accent-gradient);
+            color: #ffffff;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .card-reason {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--accent-color);
+            font-weight: 500;
+        }
+
+        /* Right Map Container */
+        .map-container-wrapper {
+            flex: 1;
+            position: relative;
+            height: 100%;
+        }
+
+        #cesiumContainer {
+            width: 100%;
+            height: 100%;
+        }
+
+        .cesium-viewer-bottom {
+            display: none !important;
+            /* Hide credentials for clean UI */
+        }
+
+        /* Responsive Layout */
+        @media (max-width: 900px) {
+            .main-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 50%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+            }
+
+            .map-container-wrapper {
+                height: 50%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo-container">
+            <span class="logo-icon">🗺️</span>
+            <h1>3D Map Search Assistant</h1>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Sidebar controls -->
+        <div class="sidebar">
+            <div class="search-section">
+                <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 4px;">スポット検索と3Dマップ表示</p>
+                <div class="input-wrapper">
+                    <input type="text" id="queryInput" placeholder="例：上野の観光スポットを3つ教えて" value="上野の観光スポットを3つ教えて">
+                </div>
+                <button id="searchBtn">検索・マップ表示</button>
+                <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px;">
+                    <span class="example-chip" onclick="setQuery('上野の観光スポットを3つ教えて')">🏛 上野の観光スポット</span>
+                    <span class="example-chip" onclick="setQuery('京都の有名な神社仏閣を推薦して')">⛩ 京都の神社仏閣</span>
+                    <span class="example-chip" onclick="setQuery('渋谷の図書館や公共施設')">📚 渋谷の図書館</span>
+                    <span class="example-chip" onclick="setQuery('新宿で人気のラーメン屋3軒')">🍜 新宿のラーメン</span>
+                    <span class="example-chip" onclick="setQuery('浅草の人気観光スポット')">🏮 浅草の観光</span>
+                    <span class="example-chip" onclick="setQuery('東京の大型公園を3つ教えて')">🌳 東京の公園</span>
+                </div>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div class="loading" id="loadingSpinner">
+                <div class="spinner"></div>
+                <p style="font-size: 13px; color: var(--text-secondary);">AIがスポットを検索し、地図上の位置を特定しています...</p>
+            </div>
+
+            <!-- Recommendation Display -->
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="assistant-message" id="assistantMessage"></div>
+                <div class="card-list" id="cardList"></div>
+            </div>
+        </div>
+
+        <!-- CesiumJS Map Area -->
+        <div class="map-container-wrapper">
+            <div id="cesiumContainer"></div>
+        </div>
+    </div>
+
+    <!-- CesiumJS CDN -->
+    <script src="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Cesium.js"></script>
+
+    <script type="module">
+        let viewer = null;
+        let markersEntities = [];
+        let app = null;
+
+        // Initialize CesiumJS 3D Globe
+        function initMap() {
+            try {
+                Cesium.Ion.defaultAccessToken = undefined; // Disable Ion to use OSM directly
+
+                // Default view centered on Japan (Tokyo)
+                Cesium.Camera.DEFAULT_VIEW_RECTANGLE = Cesium.Rectangle.fromDegrees(
+                    139.6, 35.5, 140.0, 35.8
+                );
+
+                viewer = new Cesium.Viewer('cesiumContainer', {
+                    baseLayer: false,
+                    geocoder: false,
+                    baseLayerPicker: false,
+                    animation: false,
+                    timeline: false,
+                    homeButton: true,
+                    sceneModePicker: true,
+                    navigationHelpButton: false,
+                    infoBox: true,
+                    selectionIndicator: true
+                });
+
+                // Set up OpenStreetMap layer
+                const osmProvider = new Cesium.UrlTemplateImageryProvider({
+                    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    minimumLevel: 0,
+                    maximumLevel: 19,
+                    credit: new Cesium.Credit('© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors', true)
+                });
+                viewer.imageryLayers.addImageryProvider(osmProvider);
+            } catch (err) {
+                console.error("CesiumJS init error:", err);
+            }
+        }
+
+        // Add pins to map
+        function updateMapMarkers(recommendations) {
+            if (!viewer) return;
+
+            // Clear existing markers
+            markersEntities.forEach(entity => viewer.entities.remove(entity));
+            markersEntities = [];
+
+            if (recommendations.length === 0) return;
+
+            let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+
+            // Track identical coordinates to prevent overlapping pins
+            const coordCounts = {};
+
+            recommendations.forEach((item, index) => {
+                let lat = parseFloat(item.lat);
+                let lon = parseFloat(item.lon);
+
+                if (isNaN(lat) || isNaN(lon)) return;
+
+                // Group by coordinate rounded to 5 decimal places (~1.1 meter resolution)
+                const key = `${lat.toFixed(5)},${lon.toFixed(5)}`;
+                if (coordCounts[key] !== undefined) {
+                    coordCounts[key]++;
+                    // Apply spiral offset for overlapping pins
+                    const count = coordCounts[key];
+                    const angle = (count * 2 * Math.PI) / 8; // Distribute in 8 directions
+                    const distanceOffset = 0.00015 * count; // ~15 meters per overlap tier
+                    lat += Math.sin(angle) * distanceOffset;
+                    lon += Math.cos(angle) * distanceOffset;
+                } else {
+                    coordCounts[key] = 0;
+                }
+
+                // Track bounds for zooming
+                if (lat < minLat) minLat = lat;
+                if (lat > maxLat) maxLat = lat;
+                if (lon < minLon) minLon = lon;
+                if (lon > maxLon) maxLon = lon;
+
+                // Create billboard pin with text label
+                const entity = viewer.entities.add({
+                    position: Cesium.Cartesian3.fromDegrees(lon, lat),
+                    point: {
+                        pixelSize: 12,
+                        color: Cesium.Color.fromCssColorString('#6366f1'),
+                        outlineColor: Cesium.Color.WHITE,
+                        outlineWidth: 3,
+                        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+                    },
+                    label: {
+                        text: `${index + 1}. ${item.name}`,
+                        font: 'bold 12px sans-serif',
+                        style: Cesium.LabelStyle.FILL_AND_OUTLINE,
+                        fillColor: Cesium.Color.WHITE,
+                        outlineColor: Cesium.Color.BLACK,
+                        outlineWidth: 4,
+                        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+                        pixelOffset: new Cesium.Cartesian2(0, -15),
+                        heightReference: Cesium.HeightReference.CLAMP_TO_GROUND
+                    },
+                    description: `<h3>${item.name}</h3><p style="margin-top: 8px; line-height: 1.4;">${item.reason}</p>`
+                });
+
+                markersEntities.push(entity);
+            });
+
+            // Adjust view to fit all recommended places
+            if (markersEntities.length > 0) {
+                // Buffer bounds slightly
+                const latBuffer = Math.max((maxLat - minLat) * 0.2, 0.005);
+                const lonBuffer = Math.max((maxLon - minLon) * 0.2, 0.005);
+
+                viewer.camera.flyTo({
+                    destination: Cesium.Rectangle.fromDegrees(
+                        minLon - lonBuffer,
+                        minLat - latBuffer,
+                        maxLon + lonBuffer,
+                        maxLat + latBuffer
+                    ),
+                    duration: 2.0
+                });
+            }
+        }
+
+        // Render recommendation cards in sidebar
+        function renderCards(recommendations) {
+            const list = document.getElementById('cardList');
+            list.innerHTML = '';
+
+            recommendations.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'recommendation-card';
+                const categoryIcon = getCategoryIcon(item.category);
+                card.innerHTML = `
+                    <div class="card-header">
+                        <span class="card-title">${item.name}</span>
+                        <span class="card-index">${index + 1}</span>
+                    </div>
+                    ${item.category ? `<div style="font-size: 11px; color: var(--accent-color); margin-bottom: 6px; font-weight: 600;">${categoryIcon} ${item.category}</div>` : ''}
+                    <div class="card-reason">${item.reason}</div>
+                    <div style="font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; font-family: 'Inter', sans-serif;">📍 ${item.address || ''}</div>
+                    <div class="card-footer">
+                        <span>🌐 ${item.lat.toFixed(5)}, ${item.lon.toFixed(5)}</span>
+                        <span>マップで表示</span>
+                    </div>
+                `;
+
+                // Zoom to card on click
+                card.addEventListener('click', () => {
+                    const entity = markersEntities[index];
+                    if (entity && viewer) {
+                        viewer.selectedEntity = entity;
+                        const cartesianPosition = entity.position.getValue(Cesium.JulianDate.now());
+                        const cartographic = Cesium.Cartographic.fromCartesian(cartesianPosition);
+                        const targetLon = Cesium.Math.toDegrees(cartographic.longitude);
+                        const targetLat = Cesium.Math.toDegrees(cartographic.latitude);
+
+                        viewer.camera.flyTo({
+                            destination: Cesium.Cartesian3.fromDegrees(
+                                targetLon,
+                                targetLat,
+                                1000.0 // 1km high
+                            ),
+                            duration: 1.5
+                        });
+                    }
+                });
+
+                list.appendChild(card);
+            });
+        }
+
+        // Category icon helper
+        function getCategoryIcon(category) {
+            if (!category) return '📍';
+            const c = category.toLowerCase();
+            if (c.includes('観光') || c.includes('名所')) return '🏛';
+            if (c.includes('神社') || c.includes('寺') || c.includes('仏閣')) return '⛩';
+            if (c.includes('公園') || c.includes('庭園') || c.includes('自然')) return '🌳';
+            if (c.includes('図書館') || c.includes('ライブラリ')) return '📚';
+            if (c.includes('博物館') || c.includes('美術館') || c.includes('ミュージアム')) return '🎨';
+            if (c.includes('飲食') || c.includes('レストラン') || c.includes('カフェ') || c.includes('ラーメン') || c.includes('焼肉')) return '🍽';
+            if (c.includes('病院') || c.includes('医療')) return '🏥';
+            if (c.includes('学校') || c.includes('大学')) return '🏫';
+            if (c.includes('ショッピング') || c.includes('商業')) return '🛍';
+            if (c.includes('ホテル') || c.includes('宿')) return '🏨';
+            return '📍';
+        }
+
+        // Set query from example chips
+        function setQuery(text) {
+            document.getElementById('queryInput').value = text;
+            document.getElementById('queryInput').focus();
+        }
+
+        // Call backend API
+        async function fetchRecommendations() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) return;
+
+            const loading = document.getElementById('loadingSpinner');
+            const results = document.getElementById('resultsSection');
+            const searchBtn = document.getElementById('searchBtn');
+
+            loading.style.display = 'flex';
+            results.style.display = 'none';
+            searchBtn.disabled = true;
+
+            try {
+                let data;
+                if (app && app.connected) {
+                    console.log("Calling search_places on server with query:", query);
+                    const response = await app.callServerTool({
+                        name: "search_places",
+                        arguments: { query: query }
+                    });
+
+                    console.log("Server tool response:", response);
+                    const textContent = response.content.find(c => c.type === 'text');
+                    if (!textContent) {
+                        throw new Error("No text content returned from tool");
+                    }
+                    data = JSON.parse(textContent.text);
+                } else {
+                    console.log("Running in Mock/Demo Mode (Direct browser open)");
+                    
+                    // Try to fetch results from live API first
+                    let loadedFromLiveApi = false;
+                    try {
+                        const res = await fetch(`/api/search?query=${encodeURIComponent(query)}`);
+                        if (res.ok) {
+                            const apiData = await res.json();
+                            if (apiData && apiData.recommendations && apiData.recommendations.length > 0) {
+                                data = apiData;
+                                loadedFromLiveApi = true;
+                                console.log("Loaded recommendations from live API");
+                            }
+                        }
+                    } catch (e) {
+                        console.warn("Could not call live API, falling back to cached file or mock:", e);
+                    }
+
+                    let loadedFromClaude = false;
+                    if (!loadedFromLiveApi) {
+                        // Fall back to current_recommendations.json if live API was not successful
+                        try {
+                            const res = await fetch('/current_recommendations.json');
+                            if (res.ok) {
+                                const cloudData = await res.json();
+                                if (cloudData && cloudData.recommendations && cloudData.recommendations.length > 0) {
+                                    cloudData.response_text = `【最新検索結果ロード】Claudeで検索された結果を表示しています。\n${cloudData.response_text || ''}`;
+                                    data = cloudData;
+                                    loadedFromClaude = true;
+                                    console.log("Loaded recommendations from current_recommendations.json");
+                                }
+                            }
+                        } catch (e) {
+                            console.warn("Could not load current_recommendations.json, falling back to mock:", e);
+                        }
+                    }
+
+                    if (!loadedFromLiveApi && !loadedFromClaude) {
+                        // Simulated response for mock testing
+                        await new Promise(resolve => setTimeout(resolve, 1500)); // 1.5s delay
+                        
+                        const queryLower = query.toLowerCase();
+                        if (queryLower.includes("亀有") || queryLower.includes("かめあり") || queryLower.includes("kameari")) {
+                            data = {
+                                "response_text": `【デモモード】「${query}」に関するお勧め店舗のモックデータを表示しています。亀有で人気のお洒落なカフェを3軒セレクトしました。`,
+                                "recommendations": [
+                                    {
+                                        "name": "ラ・ローズ・ジャポネ (La Rose Japonaise)",
+                                        "reason": "香取神社の境内にある、世界大会優勝パティシエによる非常に有名なパティスリーカフェ。美しい和風庭園を眺めながら極上ケーキをいただけます。",
+                                        "address": "東京都葛飾区亀有3-26-2",
+                                        "area": "亀有",
+                                        "lat": 35.7645,
+                                        "lon": 139.8492
+                                    },
+                                    {
+                                        "name": "サードプレイスカフェ (Third Place Cafe)",
+                                        "reason": "亀有駅近くの居心地の良いカフェ。温かみのある木目調の空間で、本格的なカフェラテや美味しい日替わりランチ、パフェが楽しめます。",
+                                        "address": "東京都葛飾区亀有3-32-6",
+                                        "area": "亀有",
+                                        "lat": 35.7635,
+                                        "lon": 139.8488
+                                    },
+                                    {
+                                        "name": "カフェ ノチェロ (Cafe Nocello)",
+                                        "reason": "アンティークな内装が落ち着く、静かな路地裏の隠れ家カフェ。注文を受けてから丁寧に淹れるサイフォンコーヒーと、ふわふわの手作りシフォンケーキが絶品です。",
+                                        "address": "東京都葛飾区亀有5-34-11",
+                                        "area": "亀有",
+                                        "lat": 35.7682,
+                                        "lon": 139.8475
+                                    }
+                                ]
+                            };
+                        } else if (queryLower.includes("渋谷") || queryLower.includes("しぶや") || queryLower.includes("shibuya")) {
+                            data = {
+                                "response_text": `【デモモード】「${query}」に関するお勧め店舗のモックデータを表示しています。渋谷で雰囲気の良いカフェを3軒セレクトしました。`,
+                                "recommendations": [
+                                    {
+                                        "name": "茶亭 羽當 (Chatei Hatou)",
+                                        "reason": "渋谷の喧騒を忘れられる、アンティークな雰囲気が漂う老舗喫茶店。職人が一杯ずつ丁寧に淹れるネルドリップ珈琲とシフォンケーキが絶品です。",
+                                        "address": "東京都渋谷区渋谷1-15-19",
+                                        "area": "渋谷",
+                                        "lat": 35.6608,
+                                        "lon": 139.7032
+                                    },
+                                    {
+                                        "name": "ホワイト グラス コーヒー (WHITE GLASS COFFEE)",
+                                        "reason": "緑に囲まれたテラス席が心地よいロースタリーカフェ。自家焙煎のコーヒーと美味しいパン、フレッシュなサラダをウッディな空間で楽しめます。",
+                                        "address": "東京都渋谷区桜丘町26-1",
+                                        "area": "渋谷",
+                                        "lat": 35.6562,
+                                        "lon": 139.7011
+                                    },
+                                    {
+                                        "name": "カフェ マメヒコ 宇田川町店",
+                                        "reason": "落ち着いた照明と大きな木のテーブルが印象的なこだわりのカフェ。季節のスイーツや美味しい深煎り珈琲で、読書や会話が静かに楽しめます。",
+                                        "address": "東京都渋谷区宇田川町37-11",
+                                        "area": "渋谷",
+                                        "lat": 35.6629,
+                                        "lon": 139.6974
+                                    }
+                                ]
+                            };
+                        } else if (queryLower.includes("カフェ") || queryLower.includes("かふぇ") || queryLower.includes("cafe") || queryLower.includes("喫茶")) {
+                            data = {
+                                "response_text": `【デモモード】「${query}」に関するお勧め店舗のモックデータを表示しています。カフェの検索結果として渋谷の店舗をセレクトしました。`,
+                                "recommendations": [
+                                    {
+                                        "name": "茶亭 羽當 (Chatei Hatou)",
+                                        "reason": "渋谷の喧騒を忘れられる、アンティークな雰囲気が漂う老舗喫茶店。職人が一杯ずつ丁寧に淹れるネルドリップ珈琲とシフォンケーキが絶品です。",
+                                        "address": "東京都渋谷区渋谷1-15-19",
+                                        "area": "渋谷",
+                                        "lat": 35.6608,
+                                        "lon": 139.7032
+                                    },
+                                    {
+                                        "name": "ホワイト グラス コーヒー (WHITE GLASS COFFEE)",
+                                        "reason": "緑に囲まれたテラス席が心地よいロースタリーカフェ。自家焙煎のコーヒーと美味しいパン、フレッシュなサラダをウッディな空間で楽しめます。",
+                                        "address": "東京都渋谷区桜丘町26-1",
+                                        "area": "渋谷",
+                                        "lat": 35.6562,
+                                        "lon": 139.7011
+                                    },
+                                    {
+                                        "name": "カフェ マメヒコ 宇田川町店",
+                                        "reason": "落ち着いた照明と大きな木のテーブルが印象的なこだわりのカフェ。季節のスイーツや美味しい深煎り珈琲で、読書や会話が静かに楽しめます。",
+                                        "address": "東京都渋谷区宇田川町37-11",
+                                        "area": "渋谷",
+                                        "lat": 35.6629,
+                                        "lon": 139.6974
+                                    }
+                                ]
+                            };
+                        } else {
+                            data = {
+                                "response_text": `【デモモード】「${query}」に関するお勧め店舗のモックデータを表示しています。上野で人気の高い焼肉店を3軒セレクトしました。`,
+                                "recommendations": [
+                                    {
+                                        "name": "焼肉陽山道 上野広小路店",
+                                        "reason": "上野で長年愛される老舗焼肉店。秘伝のタレと厳選された和牛が絶品です。",
+                                        "address": "東京都台東区上野4-4-4",
+                                        "area": "上野",
+                                        "lat": 35.7078,
+                                        "lon": 139.7738
+                                    },
+                                    {
+                                        "name": "太昌園 上野本店",
+                                        "reason": "上野エリアで圧倒的な人気を誇る焼肉の名店。リーズナブルで質の高いお肉が楽しめます。",
+                                        "address": "東京都台東区上野2-8-6",
+                                        "area": "上野",
+                                        "lat": 35.7091,
+                                        "lon": 139.7718
+                                    },
+                                    {
+                                        "name": "焼肉もとやま 上野店",
+                                        "reason": "極上の黒毛和牛をリーズナブルに味わえる隠れ家的なお店。A5ランク of 希少部位が自慢です。",
+                                        "address": "東京都台東区上野6-16-17",
+                                        "area": "上野",
+                                        "lat": 35.7118,
+                                        "lon": 139.7762
+                                    }
+                                ]
+                            };
+                        }
+                    }
+                }
+
+                document.getElementById('assistantMessage').textContent = data.response_text || '';
+                renderCards(data.recommendations || []);
+                updateMapMarkers(data.recommendations || []);
+
+                results.style.display = 'flex';
+            } catch (err) {
+                console.error("API error:", err);
+                alert("推薦データの取得に失敗しました。詳細: " + err.message);
+            } finally {
+                loading.style.display = 'none';
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Initialize MCP App
+        async function initMcpApp() {
+            try {
+                const module = await import("https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps/+esm");
+                const AppClass = module.App;
+                app = new AppClass({ name: "recommend-places-ui", version: "1.0.0" });
+
+                app.ontoolresult = (result) => {
+                    console.log("Received tool result:", result);
+                    try {
+                        const textContent = result.content.find(c => c.type === 'text');
+                        if (textContent) {
+                            const data = JSON.parse(textContent.text);
+                            document.getElementById('assistantMessage').textContent = data.response_text || '';
+                            renderCards(data.recommendations || []);
+                            updateMapMarkers(data.recommendations || []);
+                            document.getElementById('resultsSection').style.display = 'flex';
+                        }
+                    } catch (err) {
+                        console.error("Failed to parse tool result:", err);
+                    }
+                };
+
+                await app.connect();
+                app.connected = true;
+                console.log("Connected to MCP host!");
+            } catch (err) {
+                console.warn("Failed to initialize MCP App (Running in standalone demo mode):", err);
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('searchBtn').addEventListener('click', fetchRecommendations);
+        document.getElementById('queryInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') fetchRecommendations();
+        });
+
+        // Initialize App
+        window.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            initMcpApp();
+        });
+    </script>
+</body>
+
+</html>

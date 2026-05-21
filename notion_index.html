@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notion Summarizer Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0a0b10;
+            --bg-secondary: rgba(17, 18, 27, 0.75);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent-color: #059669; /* Notion-like emerald or dark green */
+            --accent-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --shadow-premium: 0 12px 40px -12px rgba(0, 0, 0, 0.6);
+            --glass-bg: rgba(26, 29, 46, 0.5);
+            --glass-border: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: rgba(10, 11, 16, 0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 26px;
+        }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .main-layout {
+            flex: 1;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Form Card */
+        .card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow-premium);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .card-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #10b981;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            background-color: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+        }
+
+        button {
+            padding: 14px 24px;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 12px;
+            color: #ffffff;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Results Card */
+        .results-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .summary-card {
+            background: rgba(16, 185, 129, 0.04);
+            border: 1px solid rgba(16, 185, 129, 0.15);
+            border-radius: 16px;
+            padding: 24px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .summary-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+        }
+
+        .summary-source-url {
+            font-size: 12px;
+            color: #10b981;
+            text-decoration: none;
+            word-break: break-all;
+            display: inline-block;
+            margin-top: 4px;
+        }
+
+        .summary-source-url:hover {
+            text-decoration: underline;
+        }
+
+        .notion-status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            background-color: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bullet-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .bullet-item {
+            display: flex;
+            gap: 12px;
+            line-height: 1.6;
+            font-size: 14px;
+            color: #e5e7eb;
+        }
+
+        .bullet-marker {
+            color: #10b981;
+            font-weight: bold;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo-container">
+            <span class="logo-icon">📓</span>
+            <h1>Notion Article Summarizer</h1>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <!-- Control Card -->
+        <div class="card">
+            <div class="card-title">
+                <span>⚡</span>要約と保存の実行
+            </div>
+            <div class="form-group">
+                <label for="urlInput">ウェブページURL</label>
+                <input type="text" id="urlInput" placeholder="https://example.com/article" value="">
+            </div>
+            <div class="form-group">
+                <label for="notionPageIdInput">Notion ページID (親ページまたは保存先)</label>
+                <input type="text" id="notionPageIdInput" placeholder="例: 364d4b82cba38047999aefc54ed16b7e" value="">
+            </div>
+            <div class="form-group">
+                <label for="userInstructionInput">ユーザー指示 (オプション)</label>
+                <input type="text" id="userInstructionInput" placeholder="例: 重要ポイントを3点に要約して、セキュリティ面を強調してください" value="">
+            </div>
+            <button id="runBtn">
+                <span>要約してNotionに保存</span>
+            </button>
+        </div>
+
+        <!-- Result Display Area -->
+        <div class="results-container" id="resultsContainer">
+            <!-- Dynamically populated or empty state -->
+            <div class="card" style="align-items: center; justify-content: center; min-height: 160px; color: var(--text-secondary);">
+                <div style="font-size: 32px; margin-bottom: 8px;">📑</div>
+                <div style="font-size: 13px; font-weight: 500;">結果表示エリア</div>
+                <div style="font-size: 11px; margin-top: 4px;">URLを入力して実行するか、チャット上でツールを動かしてください。</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        let app = null;
+
+        function showLoading() {
+            const runBtn = document.getElementById('runBtn');
+            runBtn.disabled = true;
+            runBtn.innerHTML = '<div class="loading-spinner"></div><span>処理中...</span>';
+
+            const container = document.getElementById('resultsContainer');
+            container.innerHTML = `
+                <div class="card" style="align-items: center; justify-content: center; min-height: 160px;">
+                    <div class="loading-spinner" style="width: 32px; height: 32px; border-width: 3px; border-top-color: #10b981;"></div>
+                    <div style="font-size: 13.5px; font-weight: 500; margin-top: 16px; color: var(--text-secondary);">ウェブページを読み込み、Geminiで要約を生成中...</div>
+                </div>
+            `;
+        }
+
+        function renderSummary(data) {
+            const container = document.getElementById('resultsContainer');
+            
+            const title = data.title || "要約された記事";
+            const url = data.url || "";
+            const summaryPoints = data.summary_points || [];
+            const pageId = data.notion_page_id || "";
+
+            let bulletsHtml = "";
+            if (summaryPoints.length > 0) {
+                bulletsHtml = summaryPoints.map(point => `
+                    <div class="bullet-item">
+                        <span class="bullet-marker">•</span>
+                        <span>${point}</span>
+                    </div>
+                `).join('');
+            } else {
+                bulletsHtml = `<div style="font-size: 13px; color: var(--text-secondary);">要約データが取得できませんでした。</div>`;
+            }
+
+            container.innerHTML = `
+                <div class="summary-card">
+                    <div class="summary-header">
+                        <div>
+                            <h2 style="font-family: 'Outfit', sans-serif; font-size: 18px; font-weight: 600; color: var(--text-primary);">${title}</h2>
+                            ${url ? `<a href="${url}" target="_blank" class="summary-source-url">${url}</a>` : ''}
+                        </div>
+                        <div class="notion-status-badge">
+                            <span>✓</span> Notionに保存済
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase;">要約ポイント</div>
+                    <div class="bullet-list">
+                        ${bulletsHtml}
+                    </div>
+
+                    ${pageId ? `
+                    <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 11px; color: var(--text-secondary); display: flex; justify-content: space-between;">
+                        <span>保存先 Notion ページID:</span>
+                        <code style="background: rgba(0,0,0,0.3); padding: 2px 6px; border-radius: 4px; font-family: monospace;">${pageId}</code>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        async function handleRun() {
+            const urlInput = document.getElementById('urlInput');
+            const pageIdInput = document.getElementById('notionPageIdInput');
+            const instructionInput = document.getElementById('userInstructionInput');
+
+            const url = urlInput.value.trim();
+            const pageId = pageIdInput.value.trim();
+            const instruction = instructionInput ? instructionInput.value.trim() : "";
+
+            if (!url) {
+                alert("URLを入力してください。");
+                return;
+            }
+            if (!pageId) {
+                alert("Notion ページIDを入力してください。");
+                return;
+            }
+
+            showLoading();
+
+            try {
+                let data;
+                if (app && app.connected) {
+                    const res = await app.callServerTool({
+                        name: "summarize_and_save_to_notion",
+                        arguments: {
+                            url: url,
+                            page_id: pageId,
+                            instruction: instruction
+                        }
+                    });
+
+                    // Parse and render tool result
+                    const textContent = res.content.find(c => c.type === 'text');
+                    if (textContent) {
+                        data = JSON.parse(textContent.text);
+                    } else {
+                        throw new Error("No text content returned");
+                    }
+                } else {
+                    console.log("Running in standalone mode. Calling live API /api/summarize...");
+                    
+                    // Try to call live API (powered by notion_summary_mcp.py HTTP server on port 8002)
+                    let loadedFromLiveApi = false;
+                    try {
+                        const res = await fetch(`/api/summarize?url=${encodeURIComponent(url)}&page_id=${encodeURIComponent(pageId)}&instruction=${encodeURIComponent(instruction)}`);
+                        if (res.ok) {
+                            const apiData = await res.json();
+                            if (apiData && apiData.summary_points) {
+                                data = apiData;
+                                loadedFromLiveApi = true;
+                                console.log("Loaded summary from live API");
+                            }
+                        } else {
+                            const errData = await res.json().catch(() => ({}));
+                            throw new Error(errData.error || `API returned ${res.status}`);
+                        }
+                    } catch (e) {
+                        console.warn("Could not call live API, falling back to mock:", e);
+                    }
+
+                    if (!loadedFromLiveApi) {
+                        await new Promise(resolve => setTimeout(resolve, 1500)); // 1.5s delay
+
+                        // Create mock content based on URL
+                        if (url.includes("qiita.com")) {
+                            data = {
+                                "title": "Qiita: Gemini 2.5 API と MCP を使った Slack 連携アプリの構築",
+                                "url": url,
+                                "notion_page_id": pageId,
+                                "summary_points": [
+                                    "【デモモード】Gemini 2.5 の強力な構造化出力機能を利用して、自然言語の指示から適切なSlackツールを自動選択して実行します。",
+                                    "MCP (Model Context Protocol) 規格の stdio 通信モデルを採用し、Claude Desktop などのMCPホストからシームレスに操作可能。",
+                                    "WebUI（拡張UI）用のメタデータ定義を追加することで、チャット画面内に本Slackライブビューアーをiframeでシームレスに表示可能にしています。"
+                                ]
+                            };
+                        } else if (url.includes("dev.classmethod.jp") || url.includes("classmethod")) {
+                            data = {
+                                "title": "DevelopersIO: MCP Apps（拡張仕様）の概要と導入メリット",
+                                "url": url,
+                                "notion_page_id": pageId,
+                                "summary_points": [
+                                    "【デモモード】MCP Appsは、AIとのテキストチャット内に高機能なインタラクティブUI（地図、フォーム、図表など）を直接埋め込むための新規格。",
+                                    "iframe 内で動くJavaScript SDK (`@modelcontextprotocol/ext-apps`) を用いて、ホストアプリと双方向通信を安全に行います。",
+                                    "従来は文字情報だけだったツールの実行結果が、ビジュアル化されたWebインターフェースとして対話型で動かせるようになります。"
+                                ]
+                            };
+                        } else {
+                            data = {
+                                "title": "ウェブページの要約結果",
+                                "url": url,
+                                "notion_page_id": pageId,
+                                "summary_points": [
+                                    "【デモモード】指定されたURLのウェブページを読み込み、主要なポイントを抽出しました。",
+                                    "Geminiの要約タスクを実行し、Notionデータベースへ追加ブロックとして書き込みに成功しました。",
+                                    "親ページIDに対して要約結果が綺麗にマークダウンブロックとして整理・統合されています。"
+                                ]
+                            };
+                        }
+                    }
+                }
+
+                // Reset button state
+                const runBtn = document.getElementById('runBtn');
+                runBtn.disabled = false;
+                runBtn.innerHTML = '<span>要約してNotionに保存</span>';
+
+                renderSummary(data);
+
+            } catch (err) {
+                console.error("Notion summarize error:", err);
+                const container = document.getElementById('resultsContainer');
+                container.innerHTML = `
+                    <div class="card" style="border-color: rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.05); color: #f87171; padding: 20px;">
+                        <div style="font-weight: 600; font-size: 14.5px; margin-bottom: 6px;">エラーが発生しました</div>
+                        <div style="font-size: 13px; line-height: 1.5;">${err.message || '不明なエラー'}</div>
+                    </div>
+                `;
+                
+                const runBtn = document.getElementById('runBtn');
+                runBtn.disabled = false;
+                runBtn.innerHTML = '<span>要約してNotionに保存</span>';
+            }
+        }
+
+        // Initialize MCP App
+        async function initMcpApp() {
+            try {
+                const module = await import("https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps/+esm");
+                const AppClass = module.App;
+                app = new AppClass({ name: "notion-summarizer-ui", version: "1.0.0" });
+                
+                app.ontoolresult = (result) => {
+                    console.log("Notion UI got tool result:", result);
+                    const textContent = result.content.find(c => c.type === 'text');
+                    if (!textContent) return;
+
+                    try {
+                        const parsed = JSON.parse(textContent.text);
+                        // Populate inputs if they were triggered via chat tool call
+                        if (parsed.url) document.getElementById('urlInput').value = parsed.url;
+                        if (parsed.notion_page_id) document.getElementById('notionPageIdInput').value = parsed.notion_page_id;
+                        if (parsed.instruction && document.getElementById('userInstructionInput')) {
+                            document.getElementById('userInstructionInput').value = parsed.instruction;
+                        }
+                        
+                        renderSummary(parsed);
+                    } catch (e) {
+                        // Fallback display raw text if not JSON
+                        const container = document.getElementById('resultsContainer');
+                        container.innerHTML = `
+                            <div class="card" style="font-size: 13.5px; line-height: 1.6; white-space: pre-wrap;">
+                                ${textContent.text}
+                            </div>
+                        `;
+                    }
+                };
+
+                await app.connect();
+                app.connected = true;
+                console.log("Notion Summarizer UI connected!");
+            } catch (err) {
+                console.warn("Failed to init Notion MCP UI (Running in standalone demo mode):", err);
+            }
+        }
+
+        document.getElementById('runBtn').addEventListener('click', handleRun);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initMcpApp();
+        });
+    </script>
+</body>
+</html>

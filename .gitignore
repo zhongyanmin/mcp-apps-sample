@@ -1,0 +1,6 @@
+.venv
+__pycache__/
+dist/
+.env
+*.json
+テスト手順.txt
