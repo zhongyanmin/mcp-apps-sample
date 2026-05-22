@@ -313,16 +313,14 @@
             <div class="search-section">
                 <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 4px;">スポット検索と3Dマップ表示</p>
                 <div class="input-wrapper">
-                    <input type="text" id="queryInput" placeholder="例：上野の観光スポットを3つ教えて" value="上野の観光スポットを3つ教えて">
+                    <input type="text" id="queryInput" placeholder="例：東京の観光スポットを3つ教えて" value="東京の観光スポットを3つ教えて">
                 </div>
                 <button id="searchBtn">検索・マップ表示</button>
-                <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px;">
-                    <span class="example-chip" onclick="setQuery('上野の観光スポットを3つ教えて')">🏛 上野の観光スポット</span>
-                    <span class="example-chip" onclick="setQuery('京都の有名な神社仏閣を推薦して')">⛩ 京都の神社仏閣</span>
-                    <span class="example-chip" onclick="setQuery('渋谷の図書館や公共施設')">📚 渋谷の図書館</span>
-                    <span class="example-chip" onclick="setQuery('新宿で人気のラーメン屋3軒')">🍜 新宿のラーメン</span>
-                    <span class="example-chip" onclick="setQuery('浅草の人気観光スポット')">🏮 浅草の観光</span>
-                    <span class="example-chip" onclick="setQuery('東京の大型公園を3つ教えて')">🌳 東京の公園</span>
+                <div
+                    style="margin-top: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;">
+                    <span class="example-chip" onclick="setQuery('京都の有名な神社仏閣3つを推薦して')">⛩ 京都の神社仏閣</span>
+                    <span class="example-chip" onclick="setQuery('中央区の図書館3つを教えて')">📚 中央区の図書館</span>
+                    <span class="example-chip" onclick="setQuery('上野の焼肉屋3軒を推薦して')">🥩 上野の焼肉屋</span>
                 </div>
             </div>
 
@@ -541,10 +539,10 @@
         }
 
         // Set query from example chips
-        function setQuery(text) {
+        window.setQuery = function (text) {
             document.getElementById('queryInput').value = text;
             document.getElementById('queryInput').focus();
-        }
+        };
 
         // Call backend API
         async function fetchRecommendations() {
@@ -576,7 +574,7 @@
                     data = JSON.parse(textContent.text);
                 } else {
                     console.log("Running in Mock/Demo Mode (Direct browser open)");
-                    
+
                     // Try to fetch results from live API first
                     let loadedFromLiveApi = false;
                     try {
@@ -615,7 +613,7 @@
                     if (!loadedFromLiveApi && !loadedFromClaude) {
                         // Simulated response for mock testing
                         await new Promise(resolve => setTimeout(resolve, 1500)); // 1.5s delay
-                        
+
                         const queryLower = query.toLowerCase();
                         if (queryLower.includes("亀有") || queryLower.includes("かめあり") || queryLower.includes("kameari")) {
                             data = {

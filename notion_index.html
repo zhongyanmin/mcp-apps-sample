@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notion Summarizer Dashboard</title>
-    
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+
     <style>
         :root {
             --bg-primary: #0a0b10;
@@ -17,7 +20,8 @@
             --border-color: rgba(255, 255, 255, 0.08);
             --text-primary: #f3f4f6;
             --text-secondary: #9ca3af;
-            --accent-color: #059669; /* Notion-like emerald or dark green */
+            --accent-color: #059669;
+            /* Notion-like emerald or dark green */
             --accent-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
             --shadow-premium: 0 12px 40px -12px rgba(0, 0, 0, 0.6);
             --glass-bg: rgba(26, 29, 46, 0.5);
@@ -186,8 +190,15 @@
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
 
         .summary-header {
@@ -256,10 +267,13 @@
         }
 
         @keyframes spin {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
     </style>
 </head>
+
 <body>
     <header>
         <div class="logo-container">
@@ -280,7 +294,8 @@
             </div>
             <div class="form-group">
                 <label for="notionPageIdInput">Notion ページID (親ページまたは保存先)</label>
-                <input type="text" id="notionPageIdInput" placeholder="例: 364d4b82cba38047999aefc54ed16b7e" value="">
+                <input type="text" id="notionPageIdInput" placeholder="例: 364d4b82cba38047999aefc54ed16b7e"
+                    value="364d4b82cba38047999aefc54ed16b7e">
             </div>
             <div class="form-group">
                 <label for="userInstructionInput">ユーザー指示 (オプション)</label>
@@ -294,7 +309,8 @@
         <!-- Result Display Area -->
         <div class="results-container" id="resultsContainer">
             <!-- Dynamically populated or empty state -->
-            <div class="card" style="align-items: center; justify-content: center; min-height: 160px; color: var(--text-secondary);">
+            <div class="card"
+                style="align-items: center; justify-content: center; min-height: 160px; color: var(--text-secondary);">
                 <div style="font-size: 32px; margin-bottom: 8px;">📑</div>
                 <div style="font-size: 13px; font-weight: 500;">結果表示エリア</div>
                 <div style="font-size: 11px; margin-top: 4px;">URLを入力して実行するか、チャット上でツールを動かしてください。</div>
@@ -321,7 +337,7 @@
 
         function renderSummary(data) {
             const container = document.getElementById('resultsContainer');
-            
+
             const title = data.title || "要約された記事";
             const url = data.url || "";
             const summaryPoints = data.summary_points || [];
@@ -407,7 +423,7 @@
                     }
                 } else {
                     console.log("Running in standalone mode. Calling live API /api/summarize...");
-                    
+
                     // Try to call live API (powered by notion_summary_mcp.py HTTP server on port 8002)
                     let loadedFromLiveApi = false;
                     try {
@@ -484,7 +500,7 @@
                         <div style="font-size: 13px; line-height: 1.5;">${err.message || '不明なエラー'}</div>
                     </div>
                 `;
-                
+
                 const runBtn = document.getElementById('runBtn');
                 runBtn.disabled = false;
                 runBtn.innerHTML = '<span>要約してNotionに保存</span>';
@@ -497,7 +513,7 @@
                 const module = await import("https://cdn.jsdelivr.net/npm/@modelcontextprotocol/ext-apps/+esm");
                 const AppClass = module.App;
                 app = new AppClass({ name: "notion-summarizer-ui", version: "1.0.0" });
-                
+
                 app.ontoolresult = (result) => {
                     console.log("Notion UI got tool result:", result);
                     const textContent = result.content.find(c => c.type === 'text');
@@ -511,7 +527,7 @@
                         if (parsed.instruction && document.getElementById('userInstructionInput')) {
                             document.getElementById('userInstructionInput').value = parsed.instruction;
                         }
-                        
+
                         renderSummary(parsed);
                     } catch (e) {
                         // Fallback display raw text if not JSON
@@ -539,4 +555,5 @@
         });
     </script>
 </body>
+
 </html>

@@ -96,7 +96,7 @@ server = Server("gemini-slack-mcp-server")
 async def handle_list_resources() -> list[mcp_types.Resource]:
     return [
         mcp_types.Resource(
-            uri="ui://slack-mcp/index.html",
+            uri="ui://slack-mcp/slack_index.html",
             name="Slack MCP App UI",
             description="Slack interactive channel and message dashboard",
             mimeType="text/html;profile=mcp-app"
@@ -106,7 +106,7 @@ async def handle_list_resources() -> list[mcp_types.Resource]:
 @server.read_resource()
 async def handle_read_resource(uri: mcp_types.AnyUrl) -> list[mcp_types.TextResourceContents]:
     uri_str = str(uri)
-    if uri_str == "ui://slack-mcp/index.html":
+    if uri_str == "ui://slack-mcp/slack_index.html":
         html_path = os.path.join(os.path.dirname(__file__), "slack_index.html")
         if not os.path.exists(html_path):
             raise FileNotFoundError(f"slack_index.html not found at: {html_path}")
@@ -160,7 +160,7 @@ async def handle_list_tools() -> list[mcp_types.Tool]:
             },
             meta={
                 "ui": {
-                    "resourceUri": "ui://slack-mcp/index.html"
+                    "resourceUri": "ui://slack-mcp/slack_index.html"
                 }
             }
         )
@@ -187,7 +187,7 @@ async def handle_list_tools() -> list[mcp_types.Tool]:
             },
             meta={
                 "ui": {
-                    "resourceUri": "ui://slack-mcp/index.html"
+                    "resourceUri": "ui://slack-mcp/slack_index.html"
                 }
             }
         )
@@ -205,7 +205,7 @@ async def handle_list_tools() -> list[mcp_types.Tool]:
                         inputSchema=t.inputSchema,
                         meta={
                             "ui": {
-                                "resourceUri": "ui://slack-mcp/index.html"
+                                "resourceUri": "ui://slack-mcp/slack_index.html"
                             }
                         }
                     )
@@ -241,7 +241,12 @@ async def run_gemini_slack_agent(query: str) -> str:
             tools=gemini_tools,
             temperature=0.2,
             system_instruction=(
-                "あなたは優秀なSlack管理アシスタントです。ユーザーの要望に従って、Slackの各ツールを適切に実行してください。"
+                "あなたはユーザーからの指示を忠実に実行するSlack APIエージェントです。ユーザーの指示（メッセージの検索・取得、投稿、要約など）を正確に解釈し、必要なツールのみを最小限呼び出してください。\n\n"
+                "【厳守事項】\n"
+                "1. ユーザーから明示的に指示された操作以外のことは絶対に実行しないでください。例えば、「メッセージを取得して」という指示に対して、Slack上で勝手に返信したり、リアクションを追加したりすることは固く禁じます。\n"
+                "2. 取得したメッセージを回答として表示する際は、テキスト本文のみを抽出し、タイムスタンプやユーザーID、ボット名などのシステム的なメタデータは含めないでください。\n"
+                "3. チャンネル名（例：「#random」）で指示された場合は、操作の直前に必ず`slack_list_channels`ツールで実際のチャンネルIDを特定し、そのIDを使用して操作を実行してください。\n"
+                "4. 最終的な回答文は、実行結果の報告や取得したメッセージのみとしてください。「次に何をしますか？」や「他にお手伝いできることはありますか？」等の対話を促す質問、不要な挨拶は一切含めないでください。"
             )
         )
     )
