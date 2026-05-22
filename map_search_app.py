@@ -354,12 +354,61 @@ async def generate_search_results(query: str) -> dict:
         
     return result_payload
 
+def get_category_emoji(category: str) -> str:
+    """Return an emoji icon for a given category."""
+    c = category.lower() if category else ""
+    if "観光" in c or "名所" in c: return "🏛"
+    if "神社" in c or "寺" in c or "仏閣" in c: return "⛩"
+    if "公園" in c or "庭園" in c or "自然" in c: return "🌳"
+    if "図書館" in c: return "📚"
+    if "博物館" in c or "美術館" in c or "ミュージアム" in c: return "🎨"
+    if "飲食" in c or "レストラン" in c or "カフェ" in c or "ラーメン" in c: return "🍽"
+    if "ジム" in c or "フィットネス" in c or "スポーツ" in c: return "🏋️"
+    if "ホテル" in c or "宿" in c: return "🏨"
+    if "ショッピング" in c or "商業" in c: return "🛍"
+    return "📍"
+
 @server.call_tool()
 async def handle_call_tool(name: str, arguments: dict) -> list[mcp_types.TextContent]:
     if name == "search_places":
         query = arguments.get("query", "").strip()
         result_payload = await generate_search_results(query)
+        
+        # Build a human-readable markdown summary for Claude Desktop display
+        recs = result_payload.get("recommendations", [])
+        friendly = result_payload.get("response_text", "")
+        
+        lines = []
+        if friendly:
+            lines.append(friendly)
+            lines.append("")
+        
+        for i, rec in enumerate(recs, 1):
+            emoji = get_category_emoji(rec.get("category", ""))
+            name_str = rec.get("name", "不明")
+            category_str = rec.get("category", "")
+            reason_str = rec.get("reason", "")
+            address_str = rec.get("address", "")
+            lat = rec.get("lat", 0)
+            lon = rec.get("lon", 0)
+            maps_url = f"https://www.google.com/maps/search/?api=1&query={lat},{lon}"
+            
+            lines.append(f"### {i}. {emoji} {name_str}")
+            if category_str:
+                lines.append(f"**カテゴリ:** {category_str}")
+            lines.append(f"{reason_str}")
+            lines.append(f"📍 {address_str}")
+            lines.append(f"🗺 [Google Mapsで表示]({maps_url})")
+            lines.append(f"🌐 座標: {lat:.5f}, {lon:.5f}")
+            lines.append("")
+        
+        markdown_text = "\n".join(lines)
+        
         return [
+            mcp_types.TextContent(
+                type="text",
+                text=markdown_text
+            ),
             mcp_types.TextContent(
                 type="text",
                 text=json.dumps(result_payload, ensure_ascii=False)
